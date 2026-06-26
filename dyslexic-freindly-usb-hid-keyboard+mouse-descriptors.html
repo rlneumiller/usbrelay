@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>USB HID Keyboard + Mouse Descriptor — Fully Annotated Reference</title>
+<style>
+body {
+    font-family: monospace;
+    background: #f7f7f7;
+    padding: 20px;
+}
+.block {
+    background: #fff;
+    padding: 12px;
+    margin-bottom: 20px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    white-space: pre;
+}
+.hex { color: #b30000; font-weight: bold; }
+.bin { color: #0055aa; }
+.label { color: #008800; font-weight: bold; }
+.note { color: #555555; }
+</style>
+</head>
+<body>
+
+<h1>USB HID Keyboard + Mouse Descriptor — Fully Annotated Reference</h1>
+<p>This page annotates each HID item byte-by-byte, with:</p>
+<ul>
+<li>2-bit grouped binary for readability</li>
+<li>Prefix / Type / Tag decoding for header bytes</li>
+<li>Payload value descriptions (hex + decimal)</li>
+<li>Signed vs unsigned interpretation based on <b>Logical Minimum</b></li>
+</ul>
+
+<p><b>Short Item Header Format (1 byte):</b></p>
+<div class="block">
+Header byte bits: b7 b6 | b5 b4 b3 b2 | b1 b0
+
+- b7 b6 = Prefix (size code)
+- b5 b4 = Type (Main / Global / Local)
+- b3..b0 = Tag (Input, Usage, Report Size, etc.)
+
+<b>Prefix (b7 b6):</b>
+- 00 = short item, HID-defined payload size (often 1 byte)
+- 01 = short item, 1-byte payload
+- 10 = short item, 2-byte payload
+- 11 = short item, 4-byte payload
+
+<b>Type (b5 b4):</b>
+- 00 = Main
+- 01 = Global
+- 10 = Local
+- 11 = Reserved
+
+<b>Tag (b3..b0):</b> depends on Type (see HID spec tables), e.g.:
+- Main: Input, Output, Feature, Collection, End Collection
+- Global: Usage Page, Logical Min/Max, Physical Min/Max, Report Size, Report Count, Report ID, Unit, Unit Exponent
+- Local: Usage, Usage Min/Max, Designator, String, etc.
+</div>
+
+<p class="note">Signed vs unsigned: if <b>Logical Minimum &lt; 0</b>, values are interpreted as signed (two's complement). Otherwise, values are unsigned.</p>
+
+<hr>
+<h2>Keyboard (Report ID 1)</h2>
+
+<!-- ========================= -->
+<!-- Usage Page (Generic Desktop) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Usage Page (Generic Desktop)</span>
+0x05 = <span class="bin">00 00 01 01</span>
+        || || || └─ Tag = 0001 = Usage Page (Global item)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte here)
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Usage Page = 0x01 (1 decimal, Generic Desktop)
+</div>
+
+<!-- ========================= -->
+<!-- Usage (Keyboard) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Usage (Keyboard)</span>
+0x09 = <span class="bin">00 00 10 01</span>
+        || || || └─ Tag = 0001 = Usage (Local item)
+        || || └─── Type = 10 = Local
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte here)
+        └───────── (Header byte)
+0x06 = <span class="bin">00 00 01 10</span> → Payload value for Usage = 0x06 (6 decimal, Keyboard)
+</div>
+
+<!-- ========================= -->
+<!-- Collection (Application) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Collection (Application)</span>
+0xA1 = <span class="bin">10 10 00 01</span>
+        || || || └─ Tag = 0001 = Collection (Main item)
+        || || └─── Type = 00 = Main
+        || └────── Prefix = 10 → short item, 2-bit prefix encoding 1-byte payload here
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Collection = 0x01 (1 decimal, Application)
+</div>
+
+<!-- ========================= -->
+<!-- Report ID (1) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Report ID (1)</span>
+0x85 = <span class="bin">10 00 01 01</span>
+        || || || └─ Tag = 0101 = Report ID (Global item)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 10 → short item, 2-bit prefix encoding 1-byte payload here
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Report ID = 0x01 (1 decimal)
+</div>
+
+<!-- ========================= -->
+<!-- Usage Page (Key Codes) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Usage Page (Key Codes)</span>
+0x05 = <span class="bin">00 00 01 01</span>
+        || || || └─ Tag = 0001 = Usage Page (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x07 = <span class="bin">00 00 00 11</span> → Payload value for Usage Page = 0x07 (7 decimal, Keyboard/Keypad Page)
+</div>
+
+<!-- ========================= -->
+<!-- Modifier Usage Min/Max (E0–E7) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Usage Minimum (0xE0 = Left Control)</span>
+0x19 = <span class="bin">00 01 10 01</span>
+        || || || └─ Tag = 1001 = Usage Minimum (Local)
+        || || └─── Type = 10 = Local
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0xE0 = <span class="bin">11 10 00 00</span> → Payload value for Usage Minimum = 0xE0 (224 decimal, Left Control)
+
+<span class="label">Usage Maximum (0xE7 = Right GUI)</span>
+0x29 = <span class="bin">00 10 10 01</span>
+        || || || └─ Tag = 1001 = Usage Maximum (Local)
+        || || └─── Type = 10 = Local
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0xE7 = <span class="bin">11 10 01 11</span> → Payload value for Usage Maximum = 0xE7 (231 decimal, Right GUI)
+</div>
+
+<!-- ========================= -->
+<!-- Logical Min/Max for Modifiers (0–1, unsigned) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Logical Minimum / Maximum for Modifier Bits (0–1, unsigned)</span>
+0x15 = <span class="bin">00 01 01 01</span>
+        || || || └─ Tag = 0101 = Logical Minimum (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x00 = <span class="bin">00 00 00 00</span> → Payload value for Logical Minimum = 0x00 (0 decimal, unsigned)
+
+0x25 = <span class="bin">00 10 01 01</span>
+        || || || └─ Tag = 0101 = Logical Maximum (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Logical Maximum = 0x01 (1 decimal, unsigned)
+</div>
+
+<!-- ========================= -->
+<!-- Report Size / Count for Modifiers -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Report Size (1 bit per modifier)</span>
+0x75 = <span class="bin">01 11 01 01</span>
+        || || || └─ Tag = 0101 = Report Size (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 01 → short item, 1-byte payload
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Report Size = 0x01 (1 decimal, 1 bit per field)
+
+<span class="label">Report Count (8 modifier bits)</span>
+0x95 = <span class="bin">10 01 01 01</span>
+        || || || └─ Tag = 0101 = Report Count (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 10 → short item, 1-byte payload here
+        └───────── (Header byte)
+0x08 = <span class="bin">00 00 10 00</span> → Payload value for Report Count = 0x08 (8 decimal, 8 modifier bits)
+</div>
+
+<!-- ========================= -->
+<!-- Input (Modifiers) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Input (Modifier Bits: Data, Variable, Absolute)</span>
+0x81 = <span class="bin">10 00 00 01</span>
+        || || || └─ Tag = 0001 = Input (Main)
+        || || └─── Type = 00 = Main
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x02 = <span class="bin">00 00 00 10</span> → Payload value for Input = 0x02 (Data, Variable, Absolute)
+</div>
+
+<!-- ========================= -->
+<!-- Reserved Byte After Modifiers -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Reserved Byte (8 bits, Constant)</span>
+0x95 = <span class="bin">10 01 01 01</span>
+        || || || └─ Tag = 0101 = Report Count (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Report Count = 0x01 (1 decimal, 1 field)
+
+0x75 = <span class="bin">01 11 01 01</span>
+        || || || └─ Tag = 0101 = Report Size (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 01 → short item, 1-byte payload
+        └───────── (Header byte)
+0x08 = <span class="bin">00 00 10 00</span> → Payload value for Report Size = 0x08 (8 decimal, 8 bits)
+
+0x81 = <span class="bin">10 00 00 01</span>
+        || || || └─ Tag = 0001 = Input (Main)
+        || || └─── Type = 00 = Main
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x03 = <span class="bin">00 00 00 11</span> → Payload value for Input = 0x03 (Constant, Variable, Absolute)
+</div>
+
+<!-- ========================= -->
+<!-- 6-Key Rollover Array -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">6-Key Rollover Array (Keycodes)</span>
+0x95 = <span class="bin">10 01 01 01</span>
+        || || || └─ Tag = 0101 = Report Count (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x06 = <span class="bin">00 00 01 10</span> → Payload value for Report Count = 0x06 (6 decimal, 6 key slots)
+
+0x75 = <span class="bin">01 11 01 01</span>
+        || || || └─ Tag = 0101 = Report Size (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 01 → short item, 1-byte payload
+        └───────── (Header byte)
+0x08 = <span class="bin">00 00 10 00</span> → Payload value for Report Size = 0x08 (8 decimal, 8 bits per keycode)
+
+<span class="label">Logical Min/Max for Keycodes (0–0xDD, unsigned)</span>
+0x15 = <span class="bin">00 01 01 01</span>
+        || || || └─ Tag = 0101 = Logical Minimum (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x00 = <span class="bin">00 00 00 00</span> → Payload value for Logical Minimum = 0x00 (0 decimal, unsigned)
+
+0x25 = <span class="bin">00 10 01 01</span>
+        || || || └─ Tag = 0101 = Logical Maximum (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0xDD = <span class="bin">11 01 11 01</span> → Payload value for Logical Maximum = 0xDD (221 decimal, unsigned)
+
+<span class="label">Usage Page (Key Codes) reaffirmed</span>
+0x05 = <span class="bin">00 00 01 01</span>
+        || || || └─ Tag = 0001 = Usage Page (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x07 = <span class="bin">00 00 00 11</span> → Payload value for Usage Page = 0x07 (7 decimal, Keyboard/Keypad)
+
+<span class="label">Usage Minimum / Maximum for Keycodes</span>
+0x19 = <span class="bin">00 01 10 01</span>
+        || || || └─ Tag = 1001 = Usage Minimum (Local)
+        || || └─── Type = 10 = Local
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x00 = <span class="bin">00 00 00 00</span> → Payload value for Usage Minimum = 0x00 (0 decimal)
+
+0x29 = <span class="bin">00 10 10 01</span>
+        || || || └─ Tag = 1001 = Usage Maximum (Local)
+        || || └─── Type = 10 = Local
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0xDD = <span class="bin">11 01 11 01</span> → Payload value for Usage Maximum = 0xDD (221 decimal)
+
+<span class="label">Input (Key Array: Data, Array, Absolute)</span>
+0x81 = <span class="bin">10 00 00 01</span>
+        || || || └─ Tag = 0001 = Input (Main)
+        || || └─── Type = 00 = Main
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x00 = <span class="bin">00 00 00 00</span> → Payload value for Input = 0x00 (Data, Array, Absolute)
+</div>
+
+<!-- ========================= -->
+<!-- End Collection (Keyboard) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">End Collection (Keyboard Application)</span>
+0xC0 = <span class="bin">11 00 00 00</span>
+        || || || └─ Tag = 0000 = End Collection (Main)
+        || || └─── Type = 00 = Main
+        || └────── Prefix = 11 → short item, 0-byte payload
+        └───────── (Header byte, no payload)
+</div>
+
+<hr>
+<h2>Mouse (Report ID 2)</h2>
+
+<!-- ========================= -->
+<!-- Usage Page (Generic Desktop) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Usage Page (Generic Desktop)</span>
+0x05 = <span class="bin">00 00 01 01</span>
+        || || || └─ Tag = 0001 = Usage Page (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Usage Page = 0x01 (1 decimal, Generic Desktop)
+</div>
+
+<!-- ========================= -->
+<!-- Usage (Mouse) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Usage (Mouse)</span>
+0x09 = <span class="bin">00 00 10 01</span>
+        || || || └─ Tag = 0001 = Usage (Local)
+        || || └─── Type = 10 = Local
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x02 = <span class="bin">00 00 00 10</span> → Payload value for Usage = 0x02 (2 decimal, Mouse)
+</div>
+
+<!-- ========================= -->
+<!-- Collection (Application) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Collection (Application)</span>
+0xA1 = <span class="bin">10 10 00 01</span>
+        || || || └─ Tag = 0001 = Collection (Main)
+        || || └─── Type = 00 = Main
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Collection = 0x01 (1 decimal, Application)
+</div>
+
+<!-- ========================= -->
+<!-- Report ID (2) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Report ID (2)</span>
+0x85 = <span class="bin">10 00 01 01</span>
+        || || || └─ Tag = 0101 = Report ID (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x02 = <span class="bin">00 00 00 10</span> → Payload value for Report ID = 0x02 (2 decimal)
+</div>
+
+<!-- ========================= -->
+<!-- Usage (Pointer) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Usage (Pointer)</span>
+0x09 = <span class="bin">00 00 10 01</span>
+        || || || └─ Tag = 0001 = Usage (Local)
+        || || └─── Type = 10 = Local
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Usage = 0x01 (1 decimal, Pointer)
+</div>
+
+<!-- ========================= -->
+<!-- Collection (Physical) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Collection (Physical)</span>
+0xA1 = <span class="bin">10 10 00 01</span>
+        || || || └─ Tag = 0001 = Collection (Main)
+        || || └─── Type = 00 = Main
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x00 = <span class="bin">00 00 00 00</span> → Payload value for Collection = 0x00 (0 decimal, Physical)
+</div>
+
+<!-- ========================= -->
+<!-- Buttons 1–3 -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Buttons 1–3 (Usage Page: Button)</span>
+0x05 = <span class="bin">00 00 01 01</span>
+        || || || └─ Tag = 0001 = Usage Page (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x09 = <span class="bin">00 00 00 11</span> → Payload value for Usage Page = 0x09 (9 decimal, Button Page)
+
+<span class="label">Usage Minimum / Maximum for Buttons</span>
+0x19 = <span class="bin">00 01 10 01</span>
+        || || || └─ Tag = 1001 = Usage Minimum (Local)
+        || || └─── Type = 10 = Local
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Usage Minimum = 0x01 (1 decimal, Button 1)
+
+0x29 = <span class="bin">00 10 10 01</span>
+        || || || └─ Tag = 1001 = Usage Maximum (Local)
+        || || └─── Type = 10 = Local
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x03 = <span class="bin">00 00 00 11</span> → Payload value for Usage Maximum = 0x03 (3 decimal, Button 3)
+
+<span class="label">Logical Min/Max for Buttons (0–1, unsigned)</span>
+0x15 = <span class="bin">00 01 01 01</span>
+        || || || └─ Tag = 0101 = Logical Minimum (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x00 = <span class="bin">00 00 00 00</span> → Payload value for Logical Minimum = 0x00 (0 decimal, unsigned)
+
+0x25 = <span class="bin">00 10 01 01</span>
+        || || || └─ Tag = 0101 = Logical Maximum (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Logical Maximum = 0x01 (1 decimal, unsigned)
+
+<span class="label">Report Count / Size for Buttons</span>
+0x95 = <span class="bin">10 01 01 01</span>
+        || || || └─ Tag = 0101 = Report Count (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x03 = <span class="bin">00 00 00 11</span> → Payload value for Report Count = 0x03 (3 decimal, 3 buttons)
+
+0x75 = <span class="bin">01 11 01 01</span>
+        || || || └─ Tag = 0101 = Report Size (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 01 → short item, 1-byte payload
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Report Size = 0x01 (1 decimal, 1 bit per button)
+
+<span class="label">Input (Buttons: Data, Variable, Absolute)</span>
+0x81 = <span class="bin">10 00 00 01</span>
+        || || || └─ Tag = 0001 = Input (Main)
+        || || └─── Type = 00 = Main
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x02 = <span class="bin">00 00 00 10</span> → Payload value for Input = 0x02 (Data, Variable, Absolute)
+</div>
+
+<!-- ========================= -->
+<!-- Padding after Buttons (5 bits) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">Padding (5 bits, Constant)</span>
+0x95 = <span class="bin">10 01 01 01</span>
+        || || || └─ Tag = 0101 = Report Count (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Report Count = 0x01 (1 decimal, 1 field)
+
+0x75 = <span class="bin">01 11 01 01</span>
+        || || || └─ Tag = 0101 = Report Size (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 01 → short item, 1-byte payload
+        └───────── (Header byte)
+0x05 = <span class="bin">00 00 01 01</span> → Payload value for Report Size = 0x05 (5 decimal, 5 bits of padding)
+
+0x81 = <span class="bin">10 00 00 01</span>
+        || || || └─ Tag = 0001 = Input (Main)
+        || || └─── Type = 00 = Main
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x03 = <span class="bin">00 00 00 11</span> → Payload value for Input = 0x03 (Constant, Variable, Absolute)
+</div>
+
+<!-- ========================= -->
+<!-- X, Y, Wheel (Relative, signed) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">X, Y, Wheel Axes (Relative, signed)</span>
+0x05 = <span class="bin">00 00 01 01</span>
+        || || || └─ Tag = 0001 = Usage Page (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x01 = <span class="bin">00 00 00 01</span> → Payload value for Usage Page = 0x01 (1 decimal, Generic Desktop)
+
+<span class="label">Usages: X, Y, Wheel</span>
+0x09 = <span class="bin">00 00 10 01</span>
+        || || || └─ Tag = 0001 = Usage (Local)
+        || || └─── Type = 10 = Local
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x30 = <span class="bin">00 11 00 00</span> → Payload value for Usage = 0x30 (48 decimal, X)
+
+0x09 = <span class="bin">00 00 10 01</span>
+        || || || └─ Tag = 0001 = Usage (Local)
+        || || └─── Type = 10 = Local
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x31 = <span class="bin">00 11 00 01</span> → Payload value for Usage = 0x31 (49 decimal, Y)
+
+0x09 = <span class="bin">00 00 10 01</span>
+        || || || └─ Tag = 0001 = Usage (Local)
+        || || └─── Type = 10 = Local
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x38 = <span class="bin">00 11 10 00</span> → Payload value for Usage = 0x38 (56 decimal, Wheel)
+
+<span class="label">Logical Min/Max for Axes (−127 to +127, signed)</span>
+0x15 = <span class="bin">00 01 01 01</span>
+        || || || └─ Tag = 0101 = Logical Minimum (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x81 = <span class="bin">10 00 00 01</span> → Payload value for Logical Minimum = 0x81 (-127 decimal, signed two's complement)
+
+0x25 = <span class="bin">00 10 01 01</span>
+        || || || └─ Tag = 0101 = Logical Maximum (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 00 → short item, HID-defined payload size (1 byte)
+        └───────── (Header byte)
+0x7F = <span class="bin">01 11 11 11</span> → Payload value for Logical Maximum = 0x7F (127 decimal, signed)
+
+<span class="label">Report Size / Count for Axes</span>
+0x75 = <span class="bin">01 11 01 01</span>
+        || || || └─ Tag = 0101 = Report Size (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 01 → short item, 1-byte payload
+        └───────── (Header byte)
+0x08 = <span class="bin">00 00 10 00</span> → Payload value for Report Size = 0x08 (8 decimal, 8 bits per axis)
+
+0x95 = <span class="bin">10 01 01 01</span>
+        || || || └─ Tag = 0101 = Report Count (Global)
+        || || └─── Type = 01 = Global
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x03 = <span class="bin">00 00 00 11</span> → Payload value for Report Count = 0x03 (3 decimal, X/Y/Wheel)
+
+<span class="label">Input (Axes: Data, Variable, Relative)</span>
+0x81 = <span class="bin">10 00 00 01</span>
+        || || || └─ Tag = 0001 = Input (Main)
+        || || └─── Type = 00 = Main
+        || └────── Prefix = 10 → short item, 1-byte payload
+        └───────── (Header byte)
+0x06 = <span class="bin">00 00 01 10</span> → Payload value for Input = 0x06 (Data, Variable, Relative)
+</div>
+
+<!-- ========================= -->
+<!-- End Collections (Mouse) -->
+<!-- ========================= -->
+<div class="block">
+<span class="label">End Collection (Physical)</span>
+0xC0 = <span class="bin">11 00 00 00</span>
+        || || || └─ Tag = 0000 = End Collection (Main)
+        || || └─── Type = 00 = Main
+        || └────── Prefix = 11 → short item, 0-byte payload
+        └───────── (Header byte, no payload)
+</div>
+
+<div class="block">
+<span class="label">End Collection (Mouse Application)</span>
+0xC0 = <span class="bin">11 00 00 00</span>
+        || || || └─ Tag = 0000 = End Collection (Main)
+        || || └─── Type = 00 = Main
+        || └────── Prefix = 11 → short item, 0-byte payload
+        └───────── (Header byte, no payload)
+</div>
+
+</body>
+</html>
